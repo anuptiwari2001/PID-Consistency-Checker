@@ -49,3 +49,12 @@ python -m pytest
 - Uploaded drawings and generated job reports are stored under `data/`; generated reports may contain sensitive project information. This folder is excluded from Git.
 
 Before publishing, verify that every sample file and any other tracked content is appropriate to share publicly.
+
+## License
+
+Copyright (c) 2026 Anupam Tiwari. All rights reserved to the copyright notice below.
+
+This project is licensed under the [MIT License](LICENSE). Any redistribution, modification, or commercial use of this software must retain the original copyright notice and permission notice included in the `LICENSE` file.
+
+> **Disclaimer:** This software is provided "as is", without warranty of any kind. Always verify P&ID consistency findings with a qualified engineer before making design or operational decisions.
+
