@@ -1,4 +1,4 @@
-"""Input adapters: DEXPI 1.3 Proteus XML (lightweight parser) and neutral JSON."""
+"""Input adapters: PDF / AutoCAD 2D (.dxf, .dwg) and neutral JSON. DEXPI and Plant 3D are not supported."""
 from __future__ import annotations
 import json
 import os
@@ -118,7 +118,7 @@ def parse_proteus(path: str) -> Document:
 
 
 def parse_neutral_json(path: str) -> Document:
-    """Neutral format: what a PDF-review or Plant 3D adapter should emit."""
+    """Neutral format emitted from PDF or AutoCAD 2D extraction."""
     d = json.load(open(path, encoding="utf-8"))
     doc = Document(file=os.path.basename(path), fmt="neutral-json", version=d.get("version", "n/a"),
                    parser="neutral-json", drawing=d.get("drawing", ""))
@@ -139,5 +139,5 @@ def load(path: str) -> Document:
     if ext == ".json":
         return parse_neutral_json(path)
     if ext in (".xml", ".dexpi"):
-        return parse_proteus(path)
-    raise ValueError(f"Unsupported input '{ext}'. Use DEXPI 1.3 Proteus .xml or neutral .json")
+        raise ValueError("DEXPI and Plant 3D inputs are not supported. Use PDF or AutoCAD 2D (.dxf, .dwg).")
+    raise ValueError(f"Unsupported input '{ext}'. Use PDF, AutoCAD 2D (.dxf, .dwg), or neutral .json.")

@@ -1,6 +1,6 @@
 """Entry point.
   python run.py                      -> start the API + web page on http://127.0.0.1:8000
-  python run.py check <folder>       -> check every PDF in a folder, write reports, no server
+  python run.py check <folder>       -> check every PDF / AutoCAD 2D file in a folder, write reports, no server
 """
 import argparse
 import sys
@@ -23,12 +23,13 @@ def main():
         from app.pipeline import analyze
         from app.report import write_html, write_json, write_xlsx
         folder = Path(args.folder)
-        pdfs = sorted({*folder.glob("*.pdf"), *folder.glob("*.PDF")})
-        if not pdfs:
-            sys.exit(f"No PDFs in {folder}")
+        allowed = {".pdf", ".dxf", ".dwg"}
+        inputs = sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in allowed)
+        if not inputs:
+            sys.exit(f"No PDF or AutoCAD 2D (.dxf, .dwg) files in {folder}")
         out = Path(args.out)
         out.mkdir(parents=True, exist_ok=True)
-        res = analyze(pdfs, use_llm=not args.no_llm,
+        res = analyze(inputs, use_llm=not args.no_llm,
                       progress=lambda d, t, m: print(f"[{d}/{t}] {m}"))
         write_json(res, out / "report.json")
         write_xlsx(res, out / "report.xlsx")

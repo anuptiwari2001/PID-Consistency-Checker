@@ -55,16 +55,19 @@ def health():
     return {"api": "ok", "ollama": llm_notes.status()}
 
 
+SUPPORTED_EXTS = (".pdf", ".dxf", ".dwg")
+
+
 @app.post("/api/batches")
 async def create_batch(files: List[UploadFile] = File(...), use_llm: bool = Form(True)):
-    pdfs = [f for f in files if f.filename and f.filename.lower().endswith(".pdf")]
-    if not pdfs:
-        raise HTTPException(400, "Upload at least one .pdf file")
+    valid = [f for f in files if f.filename and f.filename.lower().endswith(SUPPORTED_EXTS)]
+    if not valid:
+        raise HTTPException(400, "Upload at least one .pdf or AutoCAD 2D (.dxf, .dwg) file. DEXPI and Plant 3D files are not supported.")
     job_id = uuid.uuid4().hex[:10]
     in_dir = config.DATA_DIR / "jobs" / job_id / "input"
     in_dir.mkdir(parents=True, exist_ok=True)
     paths = []
-    for f in pdfs:
+    for f in valid:
         name = re.sub(r"[^\w.\- ]", "_", Path(f.filename).name)
         dest = in_dir / name
         with open(dest, "wb") as fh:
@@ -87,10 +90,9 @@ def from_folder(req: FolderReq):
     folder = Path(req.folder)
     if not folder.is_dir():
         raise HTTPException(400, f"Folder not found: {folder}")
-    paths = sorted(folder.glob("*.pdf")) + sorted(folder.glob("*.PDF"))
-    paths = list(dict.fromkeys(paths))
+    paths = sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in SUPPORTED_EXTS)
     if not paths:
-        raise HTTPException(400, "No .pdf files in that folder")
+        raise HTTPException(400, "No .pdf or AutoCAD 2D (.dxf, .dwg) files in that folder")
     return {"job_id": _start(paths, req.use_llm), "files": len(paths)}
 
 
@@ -127,13 +129,13 @@ PAGE = """<!doctype html><meta charset=utf-8><title>P&ID Consistency Checker</ti
 <style>body{font:15px Segoe UI,Arial;max-width:760px;margin:40px auto;padding:0 16px}
 button{padding:8px 16px;font-size:15px}#log{white-space:pre-wrap;background:#f5f5f5;padding:12px;margin-top:16px}
 </style><h2>P&amp;ID Consistency Checker</h2>
-<p>Select all your P&amp;ID PDFs (20+ is fine) and press Run.</p>
-<input type=file id=f multiple accept=".pdf"><br><br>
-<label><input type=checkbox id=llm checked> Use local Ollama (Qwen) to read notes</label><br><br>
+<p>Select all your P&amp;ID PDF or AutoCAD 2D (.dxf, .dwg) files and press Run. DEXPI and Plant 3D files are not supported.</p>
+<input type=file id=f multiple accept=".pdf,.dxf,.dwg"><br><br>
+<label><input type=checkbox id=llm checked> Use local Ollama (Llama/Qwen) to read notes</label><br><br>
 <button onclick=run()>Run check</button><div id=log></div>
 <script>
 async function run(){
- const fl=document.getElementById('f').files; if(!fl.length){alert('Choose PDFs first');return}
+ const fl=document.getElementById('f').files; if(!fl.length){alert('Choose PDF or AutoCAD 2D files first');return}
  const fd=new FormData(); for(const f of fl) fd.append('files',f); fd.append('use_llm',document.getElementById('llm').checked);
  const log=document.getElementById('log'); log.textContent='Uploading '+fl.length+' files...';
  const r=await fetch('/api/batches',{method:'POST',body:fd}); const j=await r.json();

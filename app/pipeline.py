@@ -28,11 +28,23 @@ def analyze(pdf_paths: list[Path], use_llm: bool = True,
         if progress:
             progress(i - 1, total, f"Reading {p.name}")
         try:
-            file_sheets = extract_pdf(p)
-        except Exception as e:  # corrupt/encrypted PDF must not kill the batch
+            ext = p.suffix.lower()
+            if ext == ".pdf":
+                file_sheets = extract_pdf(p)
+            elif ext in (".dxf", ".dwg"):
+                errors.append({"file": p.name, "error": f"AutoCAD 2D ({ext}) ingestion requires DXF/DWG parser setup."})
+                findings.append(Finding("AUTOCAD_INPUT", "Input quality", "Review", p.stem, p.name, 0, "-",
+                                        f"Accepted AutoCAD 2D input ({ext}); configure DXF/DWG parser or export to PDF to run full checks."))
+                continue
+            else:
+                errors.append({"file": p.name, "error": f"Unsupported input '{ext}'. Only PDF and AutoCAD 2D (.dxf, .dwg) are supported."})
+                findings.append(Finding("UNSUPPORTED_INPUT", "Input quality", "High", p.stem, p.name, 0, "-",
+                                        f"Unsupported file type '{ext}'. Use PDF or AutoCAD 2D (.dxf, .dwg). DEXPI and Plant 3D are not supported."))
+                continue
+        except Exception as e:  # corrupt/encrypted file must not kill the batch
             errors.append({"file": p.name, "error": str(e)})
-            findings.append(Finding("PDF_UNREADABLE", "Input quality", "High", p.stem, p.name, 0, "-",
-                                    f"Could not open PDF: {e}"))
+            findings.append(Finding("INPUT_UNREADABLE", "Input quality", "High", p.stem, p.name, 0, "-",
+                                    f"Could not open input file: {e}"))
             continue
         for sh in file_sheets:
             findings += check_sheet(sh, rules)

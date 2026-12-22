@@ -64,7 +64,7 @@ def main(argv=None) -> int:
         sp.add_argument("--model", default=DEFAULT_MODEL)
         sp.add_argument("--host", default=DEFAULT_HOST)
         if name == "check":
-            sp.add_argument("input", help="DEXPI 1.3 Proteus .xml or neutral .json")
+            sp.add_argument("input", help="PDF, AutoCAD 2D (.dxf, .dwg), or neutral .json (no DEXPI or Plant 3D)")
             sp.add_argument("--config", default="config/project_rules.yaml")
             sp.add_argument("--exceptions", default="config/exceptions.yaml")
             sp.add_argument("--out", default="out")
