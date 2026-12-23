@@ -24,7 +24,7 @@ def main():
 
     if args.cmd == "check":
         from app.pipeline import analyze
-        from app.report import write_html, write_json, write_xlsx
+        from app.report import write_html, write_xlsx
         folder = Path(args.folder)
         allowed = {".pdf", ".dxf", ".dwg"}
         inputs = sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in allowed)
@@ -36,7 +36,7 @@ def main():
                       line_list=Path(args.line_list) if args.line_list else None,
                       pfd_paths=[Path(p) for p in args.pfd],
                       progress=lambda d, t, m: print(f"[{d}/{t}] {m}"))
-        write_json(res, out / "report.json")
+
         write_xlsx(res, out / "report.xlsx")
         write_html(res, out / "report.html")
         if res["review"]:

@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from . import config, llm_notes
 from .pipeline import analyze
-from .report import write_html, write_json, write_xlsx
+from .report import write_html, write_xlsx
 
 app = FastAPI(title="P&ID Reviewer", version="2.0")
 
@@ -35,7 +35,6 @@ def _run(job_id: str, paths: list[Path], use_llm: bool, review: bool = True,
                          line_list=line_list, pfd_paths=pfd_paths)
         out = config.DATA_DIR / "jobs" / job_id
         out.mkdir(parents=True, exist_ok=True)
-        write_json(result, out / "report.json")
         write_xlsx(result, out / "report.xlsx")
         write_html(result, out / "report.html")
         job.update(status="done", done=len(paths), total=len(paths), message="Finished",
@@ -146,7 +145,7 @@ def get_review(job_id: str):
 
 @app.get("/api/batches/{job_id}/report.{ext}")
 def get_report(job_id: str, ext: str):
-    if ext not in ("xlsx", "html", "json"):
+    if ext not in ("xlsx", "html"):
         raise HTTPException(404)
     p = config.DATA_DIR / "jobs" / job_id / f"report.{ext}"
     if not p.exists():

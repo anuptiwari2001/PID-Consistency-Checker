@@ -7,7 +7,7 @@ import yaml
 from . import adapters
 from .rules import Engine, apply_exceptions, inventory
 from .llm import NoteExtractor, DEFAULT_MODEL, DEFAULT_HOST, heuristic_status
-from .report import build_report, write_html, write_json, write_xlsx
+from .report import build_report, write_html, write_xlsx
 
 
 def _yaml(path):
@@ -33,8 +33,6 @@ def cmd_check(a) -> int:
     rep = build_report(doc, findings, inventory(doc, eng.G), ex)
     write_html(rep, os.path.join(a.out, "report.html"))
     write_xlsx(rep, os.path.join(a.out, "report.xlsx"))
-    write_json(rep, os.path.join(a.out, "findings.json"))
-    json.dump(doc.to_dict(), open(os.path.join(a.out, "neutral_model.json"), "w", encoding="utf-8"), indent=1, default=str)
     s = rep["summary"]
     print(f"{doc.file}: {len(doc.objects)} objects, {len(doc.rels)} relationships")
     print(f"LLM: {rep['input']['llm']}")
@@ -42,7 +40,7 @@ def cmd_check(a) -> int:
     for f in findings:
         mark = "[accepted]" if f.status == "accepted" else ""
         print(f"  {f.severity.upper():8} {f.rule_id:14} {f.message} {mark}")
-    print(f"Reports written to {a.out}/ (report.html, report.xlsx, findings.json, neutral_model.json)")
+    print(f"Reports written to {a.out}/ (report.html, report.xlsx)")
     return 1 if s["open"].get("error") and a.fail_on_error else 0
 
 
