@@ -141,7 +141,7 @@ def write_html(rep: dict, path: str) -> None:
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>P&amp;ID Consistency Report — {html.escape(str(inp.get('file', '')))}</title>
+<title>P&amp;ID Reviewer report — {html.escape(str(inp.get('file', '')))}</title>
 <style>
   body {{ font-family: Segoe UI, Arial, sans-serif; margin: 24px; color: #1f2937; }}
   table {{ border-collapse: collapse; width: 100%; margin-top: 16px; font-size: 14px; }}
@@ -154,7 +154,7 @@ def write_html(rep: dict, path: str) -> None:
 </style>
 </head>
 <body>
-<h1>P&amp;ID Consistency Report</h1>
+<h1>P&amp;ID Reviewer report</h1>
 <div class="meta">
   <strong>File:</strong> {html.escape(str(inp.get('file', '')))} &nbsp;|&nbsp;
   <strong>Drawing:</strong> {html.escape(str(inp.get('drawing', '') or '-'))} &nbsp;|&nbsp;

@@ -55,7 +55,7 @@ def cmd_llm_test(a) -> int:
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(prog="pid_checker", description="P&ID consistency checker")
+    p = argparse.ArgumentParser(prog="pid_checker", description="P&ID Reviewer")
     sub = p.add_subparsers(dest="cmd", required=True)
     for name in ("check", "llm-test"):
         sp = sub.add_parser(name)

@@ -6,13 +6,16 @@ from typing import Callable
 
 from . import llm_notes
 from .extract import extract_pdf
+from .review import run_review
 from .rules_engine import check_sheet, check_batch, load_rules, Finding
 
 log = logging.getLogger("pid")
 
 
 def analyze(pdf_paths: list[Path], use_llm: bool = True,
-            progress: Callable[[int, int, str], None] | None = None) -> dict:
+            progress: Callable[[int, int, str], None] | None = None,
+            review: bool = True, line_list: Path | None = None,
+            pfd_paths: list[Path] | None = None) -> dict:
     rules = load_rules()
     use_llm = use_llm and bool(rules.get("llm", {}).get("enabled", True))
     total = len(pdf_paths)
@@ -62,6 +65,22 @@ def analyze(pdf_paths: list[Path], use_llm: bool = True,
 
     findings += check_batch(sheets, rules, notes_by_sheet)
 
+    review_result = None
+    if review:
+        if progress:
+            progress(total, total, "Design review")
+        pfd_sheets, listed = [], line_list
+        for p in pfd_paths or []:
+            try:
+                pfd_sheets += extract_pdf(p)
+            except Exception as e:
+                errors.append({"file": p.name, "error": f"PFD could not be read: {e}"})
+        try:
+            review_result = run_review(sheets, rules, listed, pfd_sheets or None)
+        except Exception as e:  # a bad line list must not lose the drawing results
+            errors.append({"file": line_list.name if line_list else "-", "error": f"Line list could not be read: {e}"})
+            review_result = run_review(sheets, rules, None, pfd_sheets or None)
+
     index_lines, index_inst, notes = [], [], []
     for s in sheets:
         for ln in s.line_nos:
@@ -79,6 +98,7 @@ def analyze(pdf_paths: list[Path], use_llm: bool = True,
         "sheet_count": len(sheets),
         "llm_note": llm_note,
         "errors": errors,
+        "review": review_result,
         "findings": [f.to_dict() for f in findings],
         "index": {"lines": index_lines, "instruments": index_inst},
         "notes": notes,

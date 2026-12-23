@@ -17,6 +17,9 @@ def main():
     c.add_argument("folder")
     c.add_argument("--no-llm", action="store_true")
     c.add_argument("--out", default="output")
+    c.add_argument("--line-list", help="line list (.xlsx or .csv) to compare against")
+    c.add_argument("--pfd", nargs="*", default=[], help="PFD PDF(s) to compare against")
+    c.add_argument("--no-review", action="store_true", help="skip the design review")
     args = ap.parse_args()
 
     if args.cmd == "check":
@@ -29,12 +32,18 @@ def main():
             sys.exit(f"No PDF or AutoCAD 2D (.dxf, .dwg) files in {folder}")
         out = Path(args.out)
         out.mkdir(parents=True, exist_ok=True)
-        res = analyze(inputs, use_llm=not args.no_llm,
+        res = analyze(inputs, use_llm=not args.no_llm, review=not args.no_review,
+                      line_list=Path(args.line_list) if args.line_list else None,
+                      pfd_paths=[Path(p) for p in args.pfd],
                       progress=lambda d, t, m: print(f"[{d}/{t}] {m}"))
         write_json(res, out / "report.json")
         write_xlsx(res, out / "report.xlsx")
         write_html(res, out / "report.html")
-        print(f"\n{len(res['findings'])} findings -> {out.resolve()}")
+        if res["review"]:
+            from collections import Counter
+            c = Counter(i["status"] for i in res["review"]["items"])
+            print(f"\nDesign review: {c['Finding']} findings, {c['Verify']} to verify, {c['OK']} OK")
+        print(f"{len(res['findings'])} consistency findings -> {out.resolve()}")
         return
 
     import uvicorn

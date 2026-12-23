@@ -15,7 +15,9 @@ instrument:
     LT, LI, LIT, LIC, LG, LCV, LV, LSH, LSL, LSHH, LSLL, LSHL,
     AT, AIT, AI, AE, AAH, AAL,
     XV, XS, XY, XA, ZT, ZSO, ZSC, ZSH, ZSL, ZSHH, ZSLL, ZV,
-    HV, HS, HC, SDV, BDV, ESDV, ESD, RO, SV, YV, VT, ST, SI
+    HV, HS, HC, SDV, BDV, ESDV, ESD, RO, SV, YV, VT, ST, SI,
+    RV, PVSV, PVRV, FC, PC, LC, TC, PDC, UC, SC, HIC, HIS, XHIS, LHS, FHS, LAH, LTE, LX, FX, FFX,
+    FYE, HYE, HYI, XYE, XL, XZI, XZTE, HZT, HZI, HZTE
   ]
   # distance (PDF points) within which a drawn line must exist near an instrument bubble
   search_radius_pt: 45
@@ -27,6 +29,11 @@ drawing:
   # Optional: regex a drawing/sheet number must match, searched in the title block.
   # Leave empty to skip. Example: "^[A-Z0-9]{3,}-PID-\\d{3}"
   number_regex: ""
+
+review:
+  relief_functions: [RV, PSV, PRV, PSE, RD, PVRV, PVSV, VSV]
+  valve_reach_pt: 60        # actuator bubble to its valve symbol
+  isolation_reach_pt: 140   # control valve to block valve, along the same line
 
 llm:
   enabled: true

@@ -37,6 +37,13 @@ def _f(sh: Sheet, rule, group, sev, tag, msg, ev=""):
     return Finding(rule, group, sev, sh.sheet_id, sh.file, sh.page, tag, msg, ev)
 
 
+def sheet_unit(sh: Sheet) -> str:
+    """Unit number that prefixes instrument tags, from the drawing note or drawing number."""
+    text = " ".join(l.text for l in sh.lines)
+    m = re.search(r'PREFIXED\s+BY\s+\W?(\d{2,4})', text, re.I) or re.search(r'\b(\d{3})\.\d{4}\.\d{3}\.\d{3}\.\d{3}\b', sh.titleblock)
+    return m[1] if m else ""
+
+
 def _norm(s: str) -> str:
     return re.sub(r"[^A-Z0-9]", "", s.upper())
 
@@ -123,8 +130,8 @@ def check_batch(sheets: list[Sheet], rules: dict, notes_by_sheet: dict[str, list
     sheet_by_id = {s.sheet_id: s for s in sheets}
     for s in usable:
         for it in s.instruments:
-            inst_sheets[it.tag].add(s.sheet_id)
-    for tag, ids in inst_sheets.items():
+            inst_sheets[(sheet_unit(s), it.tag)].add(s.sheet_id)
+    for (_, tag), ids in inst_sheets.items():
         if len(ids) > 1:
             out.append(_f(sheet_by_id[sorted(ids)[0]], "INSTRUMENT_TAG_ON_MULTIPLE_SHEETS",
                           "Cross-sheet inconsistency", "Medium", tag,
@@ -161,7 +168,7 @@ def check_batch(sheets: list[Sheet], rules: dict, notes_by_sheet: dict[str, list
                                   op.text))
 
     # notes referencing tags not present anywhere in the batch
-    all_tags = set(inst_sheets)
+    all_tags = {tag for _, tag in inst_sheets}
     for s in usable:
         all_tags |= {e.tag for e in s.equipment}
         all_tags |= {f"{l.fluid}-{l.seq}" for l in s.line_nos}
