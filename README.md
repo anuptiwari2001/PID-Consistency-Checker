@@ -2,7 +2,7 @@
 
 Rule-based P&ID consistency checker and design reviewer. Ingests **AutoCAD 2D (`.dxf`, `.dwg`), or PDFs**, builds a connectivity graph, and flags unconnected nozzles, incomplete lines, orphaned instruments, and project-rule violations. Findings link back to tags, pages, and evidence. Optional local LLM (Llama/Qwen via Ollama) for note extraction. No paid APIs.
 
-> **Supported inputs:** Only **PDF** and **AutoCAD 2D (`.dxf`, `.dwg`)** files are accepted as input. This project does **not** connect to DEXPI and does **not** accept Plant 3D files.
+> **Supported inputs:** Only **PDF** and **AutoCAD 2D (`.dxf`, `.dwg`)** files are accepted as input.
 
 ## Design review
 
