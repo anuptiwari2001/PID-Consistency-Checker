@@ -1,5 +1,5 @@
-from app.extract import Sheet, TextLine, Instrument, LineNo
-from app.review import check_relief, check_loops, check_line_list, check_pfd, read_line_list
+from pid_reviewer.extract import Sheet, TextLine, Instrument, LineNo
+from pid_reviewer.review import check_relief, check_loops, check_line_list, check_pfd, read_line_list
 
 
 def sheet(texts=(), tags=()):

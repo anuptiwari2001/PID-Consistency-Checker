@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P&amp;ID Reviewer</title>
+<style>
+:root{--ink:#14233b;--paper:#fff;--sheet:#eef1f5;--rule:#9aa6b8;--cloud:#b3261e;--hold:#8a5a00;--ok:#1d6b45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sheet);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1000px;margin:24px auto;background:var(--paper);border:2px solid var(--ink)}
+header{padding:16px 20px;border-bottom:2px solid var(--ink)}
+h1{margin:0;font:600 26px/1.2 Bahnschrift,"Segoe UI",sans-serif}
+header p{margin:4px 0 0}
+fieldset{border:0;border-bottom:1px solid var(--rule);margin:0;padding:14px 20px;display:grid;grid-template-columns:200px 1fr;gap:8px}
+legend{float:left;font-weight:600;padding:0}
+label{display:block}
+small{display:block;color:#4d5b73}
+.go{padding:16px 20px}
+button{font:600 15px "Segoe UI",sans-serif;background:var(--ink);color:#fff;border:0;padding:10px 24px;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid #2f6fdb;outline-offset:2px}
+#status{margin-top:12px;white-space:pre-wrap}
+#results{padding:0 20px 20px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+th,td{border:1px solid var(--rule);padding:5px 8px;text-align:left;vertical-align:top}
+td.n{text-align:right;width:90px}
+.Finding{color:var(--cloud);font-weight:600}.Verify{color:var(--hold);font-weight:600}.OK{color:var(--ok)}
+select{font:inherit;margin-right:8px}
+@media(max-width:600px){main{margin:0;border-width:0}fieldset{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>P&amp;ID Reviewer</h1><p>Checks consistency and reviews the design. Drawings stay on this computer.</p></header>
+<form id="form">
+<fieldset><legend>P&amp;IDs</legend><label><input type="file" name="files" multiple required accept=".pdf,.dxf,.dwg">
+<small>PDF with selectable text. DXF and DWG are accepted but not reviewed yet.</small></label></fieldset>
+<fieldset><legend>PFD (optional)</legend><label><input type="file" name="pfd" multiple accept=".pdf">
+<small>Adds a check of equipment tags and loops against the P&amp;IDs.</small></label></fieldset>
+<fieldset><legend>Line list (optional)</legend><label><input type="file" name="line_list" accept=".xlsx,.csv">
+<small>Adds a check of line numbers, sizes and specs.</small></label></fieldset>
+<fieldset><legend>Options</legend><div>
+<label><input type="checkbox" id="review" checked> Design review: relief, loops, fail positions, isolation</label>
+<label><input type="checkbox" id="llm"> Use local Ollama to read notes</label></div></fieldset>
+<div class="go"><button id="run">Run review</button><div id="status" role="status"></div></div>
+</form>
+<div id="results"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let items=[];
+function draw(){
+  const c=$('fc').value, s=$('fs').value;
+  $('rows').innerHTML=items.filter(i=>(!c||i.check===c)&&(s==='open'?i.status!=='OK':!s||i.status===s))
+    .map(i=>`<tr><td class="${i.status}">${i.status}</td><td>${esc(i.check)}</td><td>${esc(i.sheet)}</td><td>${esc(i.tag)}</td><td>${esc(i.message)}<small>${esc(i.evidence)}</small></td></tr>`).join('')
+    ||'<tr><td colspan="5">No items match this filter.</td></tr>';
+}
+async function show(id,s){
+  const base='/api/batches/'+id, review=await (await fetch(base+'/review')).json();
+  let h=`<p><a href="${base}/report.xlsx">Download Excel</a> &nbsp; <a href="${base}/report.html" target="_blank">Open HTML report</a> &nbsp; <a href="${base}/report.json">Download JSON</a></p>
+  <p>Consistency checks: High ${s.summary.High}, Medium ${s.summary.Medium}, Low ${s.summary.Low}, Review ${s.summary.Review}. Details are in the reports.</p>`;
+  if((s.errors||[]).length) h+='<p class="Finding">'+s.errors.map(e=>esc(e.file+': '+e.error)).join('<br>')+'</p>';
+  if(review){
+    items=review.items;
+    const checks=[...new Set(items.map(i=>i.check))];
+    const n=(c,st)=>items.filter(i=>i.check===c&&i.status===st).length;
+    h+='<table><tr><th>Check</th><th>Finding</th><th>Verify</th><th>OK</th></tr>'+checks.map(c=>`<tr><td>${c}</td><td class="n Finding">${n(c,'Finding')}</td><td class="n Verify">${n(c,'Verify')}</td><td class="n OK">${n(c,'OK')}</td></tr>`).join('')+'</table>';
+    if(review.skipped.length) h+='<p>Not checked: '+review.skipped.map(esc).join('; ')+'</p>';
+    h+=`<p><select id="fc" aria-label="Check"><option value="">All checks</option>${checks.map(c=>`<option>${c}</option>`).join('')}</select><select id="fs" aria-label="Status"><option value="open">Finding and Verify</option><option>Finding</option><option>Verify</option><option>OK</option><option value="">All</option></select></p>
+    <table><thead><tr><th>Status</th><th>Check</th><th>Sheet</th><th>Tag</th><th>Detail</th></tr></thead><tbody id="rows"></tbody></table>`;
+  }
+  $('results').innerHTML=h;
+  if(review){$('fc').onchange=$('fs').onchange=draw;draw()}
+}
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  const fd=new FormData();
+  for(const input of $('form').querySelectorAll('input[type=file]'))
+    for(const f of input.files) fd.append(input.name,f);
+  fd.append('review',$('review').checked); fd.append('use_llm',$('llm').checked);
+  const done=msg=>{$('run').disabled=false;$('status').textContent=msg};
+  $('run').disabled=true; $('results').innerHTML=''; $('status').textContent='Uploading...';
+  try{
+    const r=await fetch('/api/batches',{method:'POST',body:fd}), j=await r.json();
+    if(!r.ok) return done(typeof j.detail==='string'?j.detail:'Upload failed.');
+    const poll=async()=>{
+      const s=await (await fetch('/api/batches/'+j.job_id)).json();
+      if(s.status==='done'){done('Review finished.');return show(j.job_id,s)}
+      if(s.status==='failed') return done('Review failed: '+s.message);
+      $('status').textContent=`${s.message} (${s.done} of ${s.total})`;
+      setTimeout(poll,1200);
+    };
+    poll();
+  }catch(err){done('Cannot reach the server. Check that run.py is still running.')}
+};
+</script>
+</html>

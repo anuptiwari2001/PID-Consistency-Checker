@@ -1,0 +1,38 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install . pytest pyinstaller
+      - run: python -m pytest -q
+      - run: pyinstaller --noconfirm --onefile --name PIDReviewer --collect-data pid_reviewer --collect-submodules uvicorn packaging/launcher.py
+      - run: .\dist\PIDReviewer.exe --version
+      - run: gh release create $env:GITHUB_REF_NAME dist/PIDReviewer.exe --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  pypi:
+    needs: windows
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build
+      - run: python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1

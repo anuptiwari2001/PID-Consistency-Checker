@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pid-reviewer"
+dynamic = ["version"]
+description = "Design review and consistency checks for P&ID PDFs, run locally"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Anupam Tiwari" }]
+keywords = ["P&ID", "piping", "instrumentation", "process engineering", "design review"]
+dependencies = [
+  "fastapi>=0.110", "uvicorn>=0.29", "python-multipart>=0.0.9", "pymupdf>=1.24",
+  "openpyxl>=3.1", "pyyaml>=6.0", "httpx>=0.27",
+]
+
+[project.urls]
+Source = "https://github.com/anuptiwari2001/pid-reviewer"
+
+[project.scripts]
+pid-reviewer = "pid_reviewer.cli:main"
+
+[tool.setuptools]
+packages = ["pid_reviewer"]
+
+[tool.setuptools.package-data]
+pid_reviewer = ["rules.yaml", "web/index.html"]
+
+[tool.setuptools.dynamic]
+version = { attr = "pid_reviewer.__version__" }
